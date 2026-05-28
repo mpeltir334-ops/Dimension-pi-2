@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dimensión Pi</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --bg2: #111118;
+  --accent: #7fffb2;
+  --accent2: #ff6b6b;
+  --accent3: #6bb8ff;
+  --text: #f0f0f0;
+  --muted: #888;
+  --border: rgba(127,255,178,0.15);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* Custom cursor */
+#cursor {
+  position: fixed;
+  width: 12px; height: 12px;
+  background: var(--accent);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9999;
+  transition: transform 0.1s;
+  mix-blend-mode: screen;
+}
+#cursor-ring {
+  position: fixed;
+  width: 36px; height: 36px;
+  border: 1.5px solid var(--accent);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9998;
+  transition: all 0.15s ease;
+  opacity: 0.5;
+}
+
+/* Canvas background */
+#bg-canvas {
+  position: fixed;
+  top:0; left:0;
+  width:100%; height:100%;
+  z-index: 0;
+  opacity: 0.35;
+}
+
+.wrap { position: relative; z-index: 1; }
+
+/* ── HERO ── */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2rem;
+  position: relative;
+}
+
+.pi-symbol {
+  font-family: 'Space Mono', monospace;
+  font-size: clamp(120px, 22vw, 220px);
+  font-weight: 700;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--accent);
+  line-height: 1;
+  animation: float 4s ease-in-out infinite;
+  position: relative;
+  display: inline-block;
+}
+
+.pi-symbol::after {
+  content: 'π';
+  position: absolute;
+  left: 0; top: 0;
+  color: var(--accent);
+  opacity: 0.07;
+  filter: blur(20px);
+  transform: scale(1.1);
+}
+
+@keyframes float {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-18px); }
+}
+
+.hero-title {
+  font-size: clamp(2rem, 5vw, 4rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-top: -1rem;
+}
+
+.hero-title span { color: var(--accent); }
+
+.hero-sub {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-top: 1rem;
+  letter-spacing: 0.1em;
+}
+
+.scroll-cue {
+  position: absolute;
+  bottom: 2rem;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--muted);
+  letter-spacing: 0.15em;
+  animation: blink 2s ease-in-out infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+/* ── SECTIONS ── */
+section {
+  padding: 6rem 2rem;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.section-tag {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+}
+
+.section-title {
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 800;
+  line-height: 1.1;
+  margin-bottom: 3rem;
+}
+
+/* ── MATH AREAS GRID ── */
+.areas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+}
+
+.area-card {
+  background: var(--bg2);
+  padding: 2rem 1.5rem;
+  position: relative;
+  overflow: hidden;
+  transition: background 0.3s;
+  cursor: pointer;
+}
+
+.area-card:hover { background: #16161f; }
+
+.area-card::before {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0;
+  height: 2px;
+  width: 0;
+  background: var(--accent);
+  transition: width 0.4s ease;
+}
+.area-card:hover::before { width: 100%; }
+
+.area-icon {
+  font-family: 'Space Mono', monospace;
+  font-size: 2.5rem;
+  color: var(--accent);
+  opacity: 0.6;
+  margin-bottom: 1rem;
+  display: block;
+}
+
+.area-name {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.area-desc {
+  font-size: 0.85rem;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+/* ── INTERACTIVE QUIZ ── */
+.quiz-section {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  padding: 3rem;
+  position: relative;
+}
+
+.quiz-section::before {
+  content: 'QUIZ';
+  position: absolute;
+  top: -1px; right: 2rem;
+  background: var(--accent);
+  color: var(--bg);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 4px 12px;
+  letter-spacing: 0.1em;
+}
+
+#quiz-question {
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin-bottom: 2rem;
+  min-height: 3rem;
+}
+
+.quiz-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.quiz-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.9rem;
+  padding: 1rem;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+.quiz-btn:hover { border-color: var(--accent); color: var(--accent); }
+.quiz-btn.correct { border-color: var(--accent); background: rgba(127,255,178,0.08); color: var(--accent); }
+.quiz-btn.wrong { border-color: var(--accent2); background: rgba(255,107,107,0.08); color: var(--accent2); }
+
+#quiz-feedback {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.85rem;
+  min-height: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+#quiz-next {
+  background: var(--accent);
+  color: var(--bg);
+  border: none;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 0.75rem 2rem;
+  cursor: pointer;
+  letter-spacing: 0.05em;
+  display: none;
+  transition: opacity 0.2s;
+}
+#quiz-next:hover { opacity: 0.85; }
+
+.quiz-score {
+  position: absolute;
+  top: 1.5rem; right: 2rem;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* ── PI VISUALIZER ── */
+.pi-strip {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  padding: 2rem;
+  overflow: hidden;
+}
+
+.pi-strip-title {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+  margin-bottom: 1rem;
+}
+
+#pi-digits {
+  font-family: 'Space Mono', monospace;
+  font-size: 1.1rem;
+  line-height: 2;
+  word-break: break-all;
+  color: var(--muted);
+}
+
+#pi-digits span {
+  display: inline-block;
+  transition: color 0.3s, transform 0.3s;
+  cursor: pointer;
+  padding: 0 1px;
+}
+#pi-digits span:hover {
+  color: var(--accent);
+  transform: scale(1.4) translateY(-2px);
+}
+#pi-digits .d0 { color: #7fffb2; }
+#pi-digits .d1 { color: #6bb8ff; }
+#pi-digits .d2 { color: #ff9e6b; }
+#pi-digits .d3 { color: #c36bff; }
+#pi-digits .d4 { color: #ff6bb8; }
+#pi-digits .d5 { color: #ffdd6b; }
+
+/* ── FORMULA WALL ── */
+.formula-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+}
+
+.formula-card {
+  background: var(--bg2);
+  padding: 2rem;
+  position: relative;
+  transition: background 0.3s;
+}
+.formula-card:hover { background: #13131a; }
+
+.formula-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.15em;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+}
+
+.formula-expr {
+  font-family: 'Space Mono', monospace;
+  font-size: 1.4rem;
+  color: var(--accent);
+  font-weight: 700;
+  margin-bottom: 0.75rem;
+}
+
+.formula-name {
+  font-size: 0.85rem;
+  color: var(--text);
+  line-height: 1.5;
+}
+
+/* ── CALCULATOR ── */
+.calc-wrap {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3rem;
+  align-items: center;
+}
+
+@media(max-width:640px) { .calc-wrap { grid-template-columns: 1fr; } .quiz-options { grid-template-columns: 1fr; } }
+
+.calc-display {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  padding: 2rem;
+}
+
+.calc-screen {
+  font-family: 'Space Mono', monospace;
+  font-size: 2rem;
+  color: var(--accent);
+  text-align: right;
+  min-height: 3rem;
+  word-break: break-all;
+  margin-bottom: 1.5rem;
+}
+.calc-sub { font-size: 0.9rem; color: var(--muted); text-align: right; margin-bottom: 1.5rem; font-family: 'Space Mono', monospace; min-height: 1.5rem; }
+
+.calc-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.calc-key {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: 'Space Mono', monospace;
+  font-size: 1rem;
+  padding: 0.85rem 0;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.calc-key:hover { border-color: var(--accent); color: var(--accent); }
+.calc-key:active { transform: scale(0.95); }
+.calc-key.op { color: var(--accent3); }
+.calc-key.eq { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 700; }
+.calc-key.eq:hover { opacity: 0.85; }
+.calc-key.clr { color: var(--accent2); }
+
+.calc-info {
+  padding: 1rem 0;
+}
+.calc-info h3 { font-size: 1.5rem; font-weight: 800; margin-bottom: 1rem; }
+.calc-info p { color: var(--muted); line-height: 1.7; font-size: 0.9rem; }
+
+/* ── FOOTER ── */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 3rem 2rem;
+  text-align: center;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+}
+
+footer .pi-footer {
+  font-size: 3rem;
+  color: var(--accent);
+  opacity: 0.2;
+  display: block;
+  margin-bottom: 1rem;
+}
+
+/* ── ANIMATIONS ── */
+.reveal {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.reveal.visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Separator */
+.sep {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 0;
+}
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<canvas id="bg-canvas"></canvas>
+
+<div class="wrap">
+
+<!-- HERO -->
+<div class="hero">
+  <div class="pi-symbol">π</div>
+  <h1 class="hero-title">Dimensión <span>Pi</span></h1>
+  <p class="hero-sub">// tu universo matemático interactivo //</p>
+  <p class="scroll-cue">▼ explorar ▼</p>
+</div>
+
+<hr class="sep">
+
+<!-- ÁREAS -->
+<section class="reveal">
+  <p class="section-tag">01 — áreas</p>
+  <h2 class="section-title">Las grandes ramas<br>de las matemáticas</h2>
+  <div class="areas-grid">
+    <div class="area-card">
+      <span class="area-icon">∑</span>
+      <div class="area-name">Aritmética</div>
+      <div class="area-desc">Números, operaciones, fracciones y la base de todo cálculo.</div>
+    </div>
+    <div class="area-card">
+      <span class="area-icon">x²</span>
+      <div class="area-name">Álgebra</div>
+      <div class="area-desc">Variables, ecuaciones y el lenguaje abstracto de las matemáticas.</div>
+    </div>
+    <div class="area-card">
+      <span class="area-icon">△</span>
+      <div class="area-name">Geometría</div>
+      <div class="area-desc">Formas, espacios, ángulos y la belleza de las figuras.</div>
+    </div>
+    <div class="area-card">
+      <span class="area-icon">∫</span>
+      <div class="area-name">Cálculo</div>
+      <div class="area-desc">Límites, derivadas e integrales: el movimiento en matemáticas.</div>
+    </div>
+    <div class="area-card">
+      <span class="area-icon">%</span>
+      <div class="area-name">Estadística</div>
+      <div class="area-desc">Datos, probabilidades y el arte de entender el azar.</div>
+    </div>
+    <div class="area-card">
+      <span class="area-icon">sin</span>
+      <div class="area-name">Trigonometría</div>
+      <div class="area-desc">Ángulos, triángulos y ondas que describen el mundo.</div>
+    </div>
+  </div>
+</section>
+
+<hr class="sep">
+
+<!-- QUIZ -->
+<section class="reveal">
+  <p class="section-tag">02 — practica</p>
+  <h2 class="section-title">Pon a prueba<br>tu mente</h2>
+  <div class="quiz-section">
+    <div class="quiz-score" id="score-display">Puntos: 0</div>
+    <div id="quiz-question">Cargando pregunta...</div>
+    <div class="quiz-options" id="quiz-options"></div>
+    <div id="quiz-feedback"></div>
+    <button id="quiz-next" onclick="nextQuestion()">Siguiente →</button>
+  </div>
+</section>
+
+<hr class="sep">
+
+<!-- FÓRMULAS -->
+<section class="reveal">
+  <p class="section-tag">03 — fórmulas</p>
+  <h2 class="section-title">Fórmulas<br>esenciales</h2>
+  <div class="formula-wall">
+    <div class="formula-card">
+      <div class="formula-label">Pitágoras</div>
+      <div class="formula-expr">a² + b² = c²</div>
+      <div class="formula-name">Relación entre los lados de un triángulo rectángulo.</div>
+    </div>
+    <div class="formula-card">
+      <div class="formula-label">Área del círculo</div>
+      <div class="formula-expr">A = π · r²</div>
+      <div class="formula-name">El área de un círculo con radio r.</div>
+    </div>
+    <div class="formula-card">
+      <div class="formula-label">Ecuación cuadrática</div>
+      <div class="formula-expr">x = (−b ± √(b²−4ac)) / 2a</div>
+      <div class="formula-name">Solución de ecuaciones de segundo grado.</div>
+    </div>
+    <div class="formula-card">
+      <div class="formula-label">Euler</div>
+      <div class="formula-expr">e^(iπ) + 1 = 0</div>
+      <div class="formula-name">La ecuación más bella de las matemáticas.</div>
+    </div>
+    <div class="formula-card">
+      <div class="formula-label">Perímetro</div>
+      <div class="formula-expr">P = 2 · (a + b)</div>
+      <div class="formula-name">Perímetro de un rectángulo de lados a y b.</div>
+    </div>
+    <div class="formula-card">
+      <div class="formula-label">Velocidad media</div>
+      <div class="formula-expr">v = d / t</div>
+      <div class="formula-name">Distancia entre tiempo transcurrido.</div>
+    </div>
+  </div>
+</section>
+
+<hr class="sep">
+
+<!-- CALCULADORA -->
+<section class="reveal">
+  <p class="section-tag">04 — herramientas</p>
+  <h2 class="section-title">Calculadora</h2>
+  <div class="calc-wrap">
+    <div class="calc-display">
+      <div class="calc-sub" id="calc-sub"></div>
+      <div class="calc-screen" id="calc-screen">0</div>
+      <div class="calc-grid">
+        <button class="calc-key clr" onclick="calcClear()">C</button>
+        <button class="calc-key op" onclick="calcOp('(')">(</button>
+        <button class="calc-key op" onclick="calcOp(')')">)</button>
+        <button class="calc-key op" onclick="calcOp('/')">÷</button>
+        <button class="calc-key" onclick="calcNum('7')">7</button>
+        <button class="calc-key" onclick="calcNum('8')">8</button>
+        <button class="calc-key" onclick="calcNum('9')">9</button>
+        <button class="calc-key op" onclick="calcOp('*')">×</button>
+        <button class="calc-key" onclick="calcNum('4')">4</button>
+        <button class="calc-key" onclick="calcNum('5')">5</button>
+        <button class="calc-key" onclick="calcNum('6')">6</button>
+        <button class="calc-key op" onclick="calcOp('-')">−</button>
+        <button class="calc-key" onclick="calcNum('1')">1</button>
+        <button class="calc-key" onclick="calcNum('2')">2</button>
+        <button class="calc-key" onclick="calcNum('3')">3</button>
+        <button class="calc-key op" onclick="calcOp('+')">+</button>
+        <button class="calc-key op" onclick="calcPi()">π</button>
+        <button class="calc-key" onclick="calcNum('0')">0</button>
+        <button class="calc-key" onclick="calcNum('.')">.</button>
+        <button class="calc-key eq" onclick="calcEquals()">=</button>
+      </div>
+    </div>
+    <div class="calc-info">
+      <h3>Calcula sin límites</h3>
+      <p>Una calculadora pensada para estudiantes. Puedes usar π directamente en tus operaciones. Prueba a calcular el área de un círculo: <strong style="color:var(--accent)">π × 5²</strong></p>
+    </div>
+  </div>
+</section>
+
+<hr class="sep">
+
+<!-- DÍGITOS DE PI -->
+<section class="reveal">
+  <p class="section-tag">05 — curiosidades</p>
+  <h2 class="section-title">Los dígitos de π</h2>
+  <div class="pi-strip">
+    <div class="pi-strip-title">// pasa el ratón por los dígitos //</div>
+    <div id="pi-digits"></div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <span class="pi-footer">π</span>
+  DIMENSIÓN PI — Aprende. Explora. Descubre.<br>
+  <span style="color:var(--accent);margin-top:0.5rem;display:block">3.14159265358979...</span>
+</footer>
+
+</div><!-- /wrap -->
+
+<script>
+// ── CURSOR ──
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{
+  mx=e.clientX; my=e.clientY;
+  cursor.style.left=(mx-6)+'px'; cursor.style.top=(my-6)+'px';
+});
+function animRing(){
+  rx+=(mx-rx)*0.12; ry+=(my-ry)*0.12;
+  ring.style.left=(rx-18)+'px'; ring.style.top=(ry-18)+'px';
+  requestAnimationFrame(animRing);
+}
+animRing();
+
+// ── CANVAS BACKGROUND ──
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+let W,H,nodes=[];
+
+function resize(){ W=canvas.width=innerWidth; H=canvas.height=innerHeight; }
+resize(); window.addEventListener('resize',resize);
+
+for(let i=0;i<60;i++) nodes.push({x:Math.random()*2000,y:Math.random()*2000,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*2+1});
+
+function drawBg(){
+  ctx.clearRect(0,0,W,H);
+  nodes.forEach(n=>{
+    n.x+=n.vx; n.y+=n.vy;
+    if(n.x<0||n.x>W) n.vx*=-1;
+    if(n.y<0||n.y>H) n.vy*=-1;
+  });
+  for(let i=0;i<nodes.length;i++){
+    for(let j=i+1;j<nodes.length;j++){
+      const dx=nodes[i].x-nodes[j].x, dy=nodes[i].y-nodes[j].y;
+      const d=Math.sqrt(dx*dx+dy*dy);
+      if(d<180){
+        ctx.strokeStyle=`rgba(127,255,178,${(1-d/180)*0.3})`;
+        ctx.lineWidth=0.5;
+        ctx.beginPath(); ctx.moveTo(nodes[i].x,nodes[i].y); ctx.lineTo(nodes[j].x,nodes[j].y); ctx.stroke();
+      }
+    }
+    ctx.fillStyle='rgba(127,255,178,0.6)';
+    ctx.beginPath(); ctx.arc(nodes[i].x,nodes[i].y,nodes[i].r,0,Math.PI*2); ctx.fill();
+  }
+  requestAnimationFrame(drawBg);
+}
+drawBg();
+
+// ── REVEAL ON SCROLL ──
+const reveals = document.querySelectorAll('.reveal');
+const obs = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('visible'); });
+},{threshold:0.1});
+reveals.forEach(r=>obs.observe(r));
+
+// ── QUIZ ──
+const questions = [
+  {q:"¿Cuánto es 7 × 8?", opts:["54","56","63","48"], ans:1},
+  {q:"¿Cuál es el valor de π (aprox.)?", opts:["2.71","3.14","1.61","3.41"], ans:1},
+  {q:"¿Cuántos lados tiene un hexágono?", opts:["5","7","6","8"], ans:2},
+  {q:"¿Cuánto es √144?", opts:["11","13","14","12"], ans:3},
+  {q:"¿Qué es el perímetro?", opts:["El área interior","La suma de todos los lados","El volumen","La altura"], ans:1},
+  {q:"¿Cuánto es 15% de 200?", opts:["25","35","30","20"], ans:2},
+  {q:"En un triángulo, la suma de sus ángulos es...", opts:["90°","270°","360°","180°"], ans:3},
+  {q:"¿Qué número es primo?", opts:["9","15","17","21"], ans:2},
+  {q:"¿Cuánto es 2⁵?", opts:["10","16","32","64"], ans:2},
+  {q:"¿Qué operación es inversa a la multiplicación?", opts:["Suma","Resta","División","Potencia"], ans:2},
+];
+let qi=0, score=0, answered=false;
+const shuffled = questions.sort(()=>Math.random()-0.5);
+
+function loadQuestion(){
+  if(qi>=shuffled.length){ qi=0; }
+  const q=shuffled[qi];
+  document.getElementById('quiz-question').textContent=q.q;
+  const opts=document.getElementById('quiz-options');
+  opts.innerHTML='';
+  q.opts.forEach((o,i)=>{
+    const btn=document.createElement('button');
+    btn.className='quiz-btn';
+    btn.textContent=o;
+    btn.onclick=()=>checkAnswer(i,q.ans);
+    opts.appendChild(btn);
+  });
+  document.getElementById('quiz-feedback').textContent='';
+  document.getElementById('quiz-next').style.display='none';
+  answered=false;
+}
+
+function checkAnswer(i,ans){
+  if(answered) return;
+  answered=true;
+  const btns=document.querySelectorAll('.quiz-btn');
+  btns.forEach((b,idx)=>{
+    if(idx===ans) b.classList.add('correct');
+    else if(idx===i) b.classList.add('wrong');
+  });
+  const fb=document.getElementById('quiz-feedback');
+  if(i===ans){ score++; fb.style.color='var(--accent)'; fb.textContent='✓ ¡Correcto!'; }
+  else { fb.style.color='var(--accent2)'; fb.textContent='✗ La respuesta era: '+shuffled[qi].opts[ans]; }
+  document.getElementById('score-display').textContent='Puntos: '+score;
+  document.getElementById('quiz-next').style.display='inline-block';
+}
+
+function nextQuestion(){ qi++; loadQuestion(); }
+loadQuestion();
+
+// ── CALCULATOR ──
+let expr='', display=document.getElementById('calc-screen'), sub=document.getElementById('calc-sub');
+
+function updateScreen(){ display.textContent=expr||'0'; }
+function calcNum(n){ expr+=n; updateScreen(); }
+function calcOp(op){ expr+=op; updateScreen(); }
+function calcPi(){ expr+='3.14159265'; updateScreen(); }
+function calcClear(){ expr=''; sub.textContent=''; updateScreen(); }
+function calcEquals(){
+  try{
+    sub.textContent=expr+' =';
+    let result=Function('"use strict";return('+expr+')')();
+    result=Math.round(result*1000000)/1000000;
+    expr=String(result);
+    updateScreen();
+  }catch(e){ display.textContent='Error'; expr=''; }
+}
+
+// ── PI DIGITS ──
+const pi='3.14159265358979323846264338327950288419716939937510582097494459230781640628620899862803482534211706798214808651328230664709384460955058223172535940812848111745028410270193852110555964462294895493038196';
+const piEl=document.getElementById('pi-digits');
+const colors=['d0','d1','d2','d3','d4','d5'];
+pi.split('').forEach((d,i)=>{
+  if(d==='.'){
+    const dot=document.createElement('span');
+    dot.textContent='.';
+    dot.style.color='var(--muted)';
+    piEl.appendChild(dot);
+  } else {
+    const s=document.createElement('span');
+    s.textContent=d;
+    s.className=colors[parseInt(d)%colors.length];
+    piEl.appendChild(s);
+  }
+});
+</script>
+</body>
+</html>
